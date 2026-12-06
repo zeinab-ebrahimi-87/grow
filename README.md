@@ -72,5 +72,5 @@
 ![settings](screenshots/responsive4.png)
 
 ### Dark Mode
-![windows](screenshots/dark-mode1.png)
+![windows](screenshots/dark-mode1.png,screenshots/dark-mode2.png)
 ![mobile](screenshots/dark-mode2.png)
