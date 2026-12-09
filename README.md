@@ -68,15 +68,11 @@
 
 
 ### نسخه موبایل
-![responsive](screenshots/responsive.png)
-![responsive](screenshots/responsive1.png)
-![responsive](screenshots/responsive2.png)
-![responsive](screenshots/responsive3.png)
+| ![responsive](screenshots/responsive1.png) | ![responsive](screenshots/responsive2.png) | ![responsive](screenshots/responsive3.png) |
 
 ### Dark Mode
 ![windows](screenshots/dark-mode1.png)
 ![mobile](screenshots/dark-mode2.png)
-![mobile](screenshots/dark-mode3.png)
-![mobile](screenshots/dark-mode4.png)
+| ![mobile](screenshots/dark-mode3.png) | ![mobile](screenshots/dark-mode4.png) |
 
 
