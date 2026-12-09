@@ -7,8 +7,6 @@
     <!-- تب‌ها -->
     <div class="flex flex-wrap gap-2 mb-8 bg-white/50 dark:bg-white/5 p-1.5 rounded-2xl w-fit border border-white/50 dark:border-white/10 backdrop-blur-md shadow-sm">
         <button wire:click="$set('activeTab', 'profile')" class="px-5 py-2 text-sm font-medium rounded-xl transition-all duration-300 {{ $activeTab === 'profile' ? 'bg-white dark:bg-white/10 text-gray-900 dark:text-white shadow-sm scale-105' : 'text-gray-500 hover:text-gray-800 dark:hover:text-gray-200' }}">پروفایل</button>
-        <!-- <button wire:click="$set('activeTab', 'preferences')" class="px-5 py-2 text-sm font-medium rounded-xl transition-all duration-300 {{ $activeTab === 'preferences' ? 'bg-white dark:bg-white/10 text-gray-900 dark:text-white shadow-sm scale-105' : 'text-gray-500 hover:text-gray-800 dark:hover:text-gray-200' }}">ظاهر و ترجیحات</button> -->
-        <button wire:click="$set('activeTab', 'notifications')" class="px-5 py-2 text-sm font-medium rounded-xl transition-all duration-300 {{ $activeTab === 'notifications' ? 'bg-white dark:bg-white/10 text-gray-900 dark:text-white shadow-sm scale-105' : 'text-gray-500 hover:text-gray-800 dark:hover:text-gray-200' }}">اعلان‌ها</button>
         <button wire:click="$set('activeTab', 'workspace')" class="px-5 py-2 text-sm font-medium rounded-xl transition-all duration-300 {{ $activeTab === 'workspace' ? 'bg-white dark:bg-white/10 text-gray-900 dark:text-white shadow-sm scale-105' : 'text-gray-500 hover:text-gray-800 dark:hover:text-gray-200' }}">فضای کاری</button>
         <button wire:click="$set('activeTab', 'security')" class="px-5 py-2 text-sm font-medium rounded-xl transition-all duration-300 {{ $activeTab === 'security' ? 'bg-white dark:bg-white/10 text-gray-900 dark:text-white shadow-sm scale-105' : 'text-gray-500 hover:text-gray-800 dark:hover:text-gray-200' }}">امنیت</button>
     </div>
@@ -40,39 +38,6 @@
             </form>
         </div>
 
-        <!-- ۳. تب اعلان‌ها -->
-        <div x-show="$wire.activeTab === 'notifications'" style="display: none;" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 translate-y-4" x-transition:enter-end="opacity-100 translate-y-0">
-            @if (session()->has('notifications_success'))
-                <div class="bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 p-4 rounded-2xl mb-6">{{ session('notifications_success') }}</div>
-            @endif
-            <form wire:submit.prevent="updateNotifications" class="space-y-6 max-w-2xl">
-                <div class="flex items-center justify-between p-4 border border-gray-100 dark:border-white/5 rounded-2xl">
-                    <div>
-                        <p class="font-bold text-sm text-gray-800 dark:text-gray-200">ایمیل‌های یادآوری</p>
-                        <p class="text-xs text-gray-500 mt-1">دریافت ایمیل برای یادآوری وظایف و مرورها</p>
-                    </div>
-                    <label class="relative inline-flex items-center cursor-pointer">
-                        <input type="checkbox" wire:model="email_notifications" class="sr-only peer">
-                        <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-indigo-600"></div>
-                    </label>
-                </div>
-                
-                <div class="flex items-center justify-between p-4 border border-gray-100 dark:border-white/5 rounded-2xl">
-                    <div>
-                        <p class="font-bold text-sm text-gray-800 dark:text-gray-200">هشدار قطع زنجیره (Streak)</p>
-                        <p class="text-xs text-gray-500 mt-1">اگر در حال از دست دادن زنجیره عادت هستید مطلع شوید</p>
-                    </div>
-                    <label class="relative inline-flex items-center cursor-pointer">
-                        <input type="checkbox" wire:model="streak_reminders" class="sr-only peer">
-                        <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-indigo-600"></div>
-                    </label>
-                </div>
-
-                <div class="flex justify-end pt-4">
-                    <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white px-8 py-3 rounded-2xl text-sm font-bold transition-all shadow-lg shadow-indigo-500/30">ذخیره اعلان‌ها</button>
-                </div>
-            </form>
-        </div>
 
         <!-- ۴. تب فضای کاری -->
         <div x-show="$wire.activeTab === 'workspace'" style="display: none;" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 translate-y-4" x-transition:enter-end="opacity-100 translate-y-0">

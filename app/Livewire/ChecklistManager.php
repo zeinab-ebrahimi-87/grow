@@ -37,7 +37,13 @@ class ChecklistManager extends Component
 
         $checklist = $this->workspace()->checklists()->firstOrCreate(
             ['timeframe' => $this->timeframe],
-            ['title' => 'روتین ' . ($this->timeframe === 'daily' ? 'روزانه' : ($this->timeframe === 'weekly' ? 'هفتگی' : 'ماهانه'))]
+            [
+                'title' => 'روتین ' . (
+                    $this->timeframe === 'daily'
+                        ? 'روزانه'
+                        : ($this->timeframe === 'weekly' ? 'هفتگی' : 'ماهانه')
+                )
+            ]
         );
 
         $checklist->items()->create([
@@ -54,7 +60,13 @@ class ChecklistManager extends Component
             $query->where('workspace_id', $this->workspace()->id);
         })->findOrFail($itemId);
 
-        $item->update(['is_completed' => !$item->is_completed]);
+        // تغییر مستقیم وضعیت چک‌لیست
+        $completed = ! (bool) $item->is_completed;
+
+        $item->update([
+            'is_completed' => $completed,
+            'completed_at' => $completed ? now()->toDateString() : null,
+        ]);
     }
 
     public function deleteItem($itemId)
@@ -66,11 +78,16 @@ class ChecklistManager extends Component
 
     public function render()
     {
-        $workspace = auth()->user()->workspaces()->first();
+        $workspace = $this->workspace();
+
         $checklist = $workspace
-            ? $workspace->checklists()->where('timeframe', $this->timeframe)->first()
-            : null;
-        $items = $checklist ? $checklist->items()->latest()->get() : collect();
+            ->checklists()
+            ->where('timeframe', $this->timeframe)
+            ->first();
+
+        $items = $checklist
+            ? $checklist->items()->latest()->get()
+            : collect();
 
         return view('livewire.checklist-manager', [
             'items' => $items,

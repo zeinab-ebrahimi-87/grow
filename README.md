@@ -27,13 +27,7 @@
 | ساخت فایل‌های فرانت‌اند | Vite، Node.js و NPM |
 | پشتیبانی تاریخ | Morilog Jalali |
 | نمودارها | Chart.js |
-
-## پیش‌نیازها
-
-- PHP نسخه 8.3 یا جدیدتر
-- Composer
-- Node.js و NPM
-- SQLite یا MySQL نسخه 8 به بالا
+| هوش مصنوعی | Lama3 |
 
 ## 🖼️ تصاویر محیط برنامه
 
@@ -42,6 +36,8 @@
 
 ### برنامه ریزی
 ![ برنامه ریزی](screenshots/plans.png)
+![ برنامه ریزی](screenshots/plans-week.png)
+![ برنامه ریزی](screenshots/plans-month.png)
 
 ### مدیریت اهداف
 ![مدیریت اهداف](screenshots/goals.png)
@@ -64,13 +60,21 @@
 ### دستاورد ها
 ![دستاورد ها](screenshots/achievement.png)
 
+### تنظیمات
+![تنظیمات](screenshots/settings.png)
+
+### پنل ادمین 
+![پنل ادمین](screenshots/admin.png)
+
+
 ### نسخه موبایل
-![dashboard](screenshots/responsive.png)
-![plans](screenshots/responsive1.png)
-![ai chat](screenshots/responsive2.png)
-![habits](screenshots/responsive3.png)
-![settings](screenshots/responsive4.png)
+![responsive](screenshots/responsive.png)
+![responsive](screenshots/responsive1.png)
+![responsive](screenshots/responsive2.png)
+![responsive](screenshots/responsive3.png)
 
 ### Dark Mode
 ![windows](screenshots/dark-mode1.png)
 ![mobile](screenshots/dark-mode2.png)
+![mobile](screenshots/dark-mode3.png)
+![mobile](screenshots/dark-mode4.png)

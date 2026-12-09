@@ -60,12 +60,15 @@ class ReviewForm extends Component
             'date' => 'required|date_format:Y-m-d',
             'timeframe' => 'required|in:daily,weekly,monthly',
         ])->validate();
+        
         $this->selectedDate = $date;
         $this->answers = [];
         
         $workspace = auth()->user()->workspaces()->first();
         abort_unless($workspace, 404);
+        
         $existingReview = $workspace->reviews()
+            ->where('user_id', auth()->id())
             ->where('timeframe', $this->timeframe)
             ->whereDate('review_date', $date)
             ->first();
@@ -88,6 +91,7 @@ class ReviewForm extends Component
         abort_unless($workspace, 404);
 
         $existing = $workspace->reviews()
+            ->where('user_id', auth()->id())
             ->where('timeframe', $this->timeframe)
             ->whereDate('review_date', $this->selectedDate)
             ->first();
@@ -97,6 +101,7 @@ class ReviewForm extends Component
             session()->flash('success', 'مرور شما با موفقیت ویرایش شد!');
         } else {
             $workspace->reviews()->create([
+                'user_id' => auth()->id(),
                 'timeframe' => $this->timeframe,
                 'review_date' => Carbon::parse($this->selectedDate)->toDateString(),
                 'answers' => $this->answers,
@@ -108,48 +113,84 @@ class ReviewForm extends Component
         $this->answers = [];
     }
 
-    public function render()
+        public function render()
     {
         $workspace = auth()->user()->workspaces()->first();
         
         $calendarDays = [];
-        
+        $nowJalali = \Morilog\Jalali\Jalalian::now();
+        $currentYear = $nowJalali->getYear();
+        $currentMonth = $nowJalali->getMonth();
+
         if ($this->timeframe === 'daily') {
-            $start = Carbon::now()->startOfMonth();
-            $end = Carbon::now()->endOfMonth();
-            for ($date = $start; $date->lte($end); $date->addDay()) {
-                $calendarDays[] = $date->copy();
+            if ($currentMonth <= 6) {
+                $daysInMonth = 31; 
+            } elseif ($currentMonth <= 11) {
+                $daysInMonth = 30; 
+            } else {
+                $isLeap = (new \Morilog\Jalali\Jalalian($currentYear, 12, 1))->isLeapYear();
+                $daysInMonth = $isLeap ? 30 : 29;
             }
+
+            for ($i = 1; $i <= $daysInMonth; $i++) {
+                $jalaliDate = new \Morilog\Jalali\Jalalian($currentYear, $currentMonth, $i);
+                $calendarDays[] = $jalaliDate->toCarbon();
+            }
+        
         } elseif ($this->timeframe === 'weekly') {
-            // ۴ هفته ساده و استاندارد
-            for ($i = 1; $i <= 4; $i++) {
-                $weekStart = Carbon::now()->startOfMonth()->addWeeks($i - 1);
-                $calendarDays[] = [
-                    'label' => "هفته $i",
-                    'date' => $weekStart,
-                    'start_str' => Jalalian::fromCarbon($weekStart)->format('d %b'),
-                    'end_str' => Jalalian::fromCarbon($weekStart->copy()->addDays(6))->format('d %b'),
-                ];
+            if ($currentMonth <= 6) {
+                $daysInMonth = 31;
+            } elseif ($currentMonth <= 11) {
+                $daysInMonth = 30;
+            } else {
+                $isLeap = (new \Morilog\Jalali\Jalalian($currentYear, 12, 1))->isLeapYear();
+                $daysInMonth = $isLeap ? 30 : 29;
             }
-        } else {
-            // ۱۲ ماه سال
-            $startOfYear = Carbon::now()->startOfYear();
-            for ($i = 0; $i < 12; $i++) {
-                $monthStart = $startOfYear->copy()->addMonths($i);
+
+            $startOfMonth = (new \Morilog\Jalali\Jalalian($currentYear, $currentMonth, 1))->toCarbon();
+            $endOfMonth = $startOfMonth->copy()->addDays($daysInMonth - 1);
+
+            $weekStart = $startOfMonth->copy();
+            $weekCount = 1;
+
+            while ($weekStart->lte($endOfMonth)) {
+                $weekEnd = $weekStart->copy()->addDays(6);
+                
+                if ($weekEnd->gt($endOfMonth)) {
+                    $weekEnd = $endOfMonth->copy();
+                }
+
                 $calendarDays[] = [
-                    'label' => Jalalian::fromCarbon($monthStart)->format('%B'),
+                    'label' => "هفته " . $weekCount,
+                    'date' => $weekStart->copy(),
+                    'start_str' => \Morilog\Jalali\Jalalian::fromCarbon($weekStart)->format('d %b'),
+                    'end_str' => \Morilog\Jalali\Jalalian::fromCarbon($weekEnd)->format('d %b'),
+                ];
+
+                $weekStart->addDays(7);
+                $weekCount++;
+            }
+        
+        } else {
+            // ۱۲ ماه از سال شمسی جاری (فروردین تا اسفند)
+            for ($i = 1; $i <= 12; $i++) {
+                $monthStart = (new \Morilog\Jalali\Jalalian($currentYear, $i, 1))->toCarbon();
+                $calendarDays[] = [
+                    'label' => \Morilog\Jalali\Jalalian::fromCarbon($monthStart)->format('%B'),
                     'date' => $monthStart,
                 ];
             }
         }
 
         $reviewDates = $workspace ? $workspace->reviews()
+            ->where('user_id', auth()->id())
             ->where('timeframe', $this->timeframe)
             ->pluck('review_date')
             ->map(fn($d) => Carbon::parse($d)->toDateString())
             ->toArray() : [];
 
         $currentReview = $workspace ? $workspace->reviews()
+            ->where('user_id', auth()->id())
             ->where('timeframe', $this->timeframe)
             ->whereDate('review_date', $this->selectedDate)
             ->first() : null;

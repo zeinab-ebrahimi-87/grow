@@ -9,7 +9,7 @@ class Review extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['workspace_id', 'timeframe', 'review_date', 'answers'];
+    protected $fillable = ['workspace_id', 'user_id', 'timeframe', 'review_date', 'answers'];
     protected $casts = ['answers' => 'array', 'review_date' => 'date'];
 
     public function workspace()

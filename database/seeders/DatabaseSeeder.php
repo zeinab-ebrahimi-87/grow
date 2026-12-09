@@ -8,7 +8,6 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        // فراخوانی Seeder دستاوردها
         $this->call([
             AchievementSeeder::class,
         ]);

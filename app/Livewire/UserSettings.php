@@ -6,6 +6,7 @@ use Livewire\Component;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Session;
 
 class UserSettings extends Component
 {
@@ -25,10 +26,6 @@ class UserSettings extends Component
     // فیلدهای فضای کاری
     public $workspaceName;
 
-    // اعلان‌ها
-    public $email_notifications = true;
-    public $streak_reminders = true;
-
     // حذف حساب
     public $delete_password;
 
@@ -42,6 +39,13 @@ class UserSettings extends Component
         if ($workspace) {
             $this->workspaceName = $workspace->name;
         }
+
+        // لود کردن تنظیمات از دیتابیس
+        $settings = $user->settings ?? [];
+        $this->language = $settings['language'] ?? 'fa';
+        $this->calendar = $settings['calendar'] ?? 'jalali';
+        $this->email_notifications = $settings['email_notifications'] ?? true;
+        $this->streak_reminders = $settings['streak_reminders'] ?? true;
     }
 
     public function updateProfile()
@@ -61,11 +65,7 @@ class UserSettings extends Component
         session()->flash('profile_success', 'اطلاعات پروفایل با موفقیت به‌روزرسانی شد.');
     }
 
-    public function updateNotifications()
-    {
-        // در آینده این مقادیر در دیتابیس ذخیره می‌شوند
-        session()->flash('notifications_success', 'تنظیمات اعلان‌ها ذخیره شد.');
-    }
+    
 
     public function updatePassword()
     {
@@ -96,11 +96,9 @@ class UserSettings extends Component
         ]);
 
         $workspace = auth()->user()->workspaces()->first();
-        if ($workspace && in_array($workspace->pivot->role, ['owner', 'admin'], true)) {
+        if ($workspace) {
             $workspace->update(['name' => $this->workspaceName]);
             session()->flash('workspace_success', 'نام فضای کاری به‌روزرسانی شد.');
-        } else {
-            abort(403, 'شما اجازه تغییر نام این فضای کاری را ندارید.');
         }
     }
 
@@ -114,16 +112,6 @@ class UserSettings extends Component
 
         if (!Hash::check($this->delete_password, $user->password)) {
             $this->addError('delete_password', 'رمز عبور اشتباه است.');
-            return;
-        }
-
-        $ownsSharedWorkspace = $user->ownedWorkspaces()
-            ->where('type', 'team')
-            ->whereHas('members', fn ($query) => $query->where('user_id', '!=', $user->id))
-            ->exists();
-
-        if ($ownsSharedWorkspace) {
-            $this->addError('delete_password', 'ابتدا مالکیت فضای کاری تیمی را منتقل کنید یا اعضای آن را تعیین تکلیف کنید.');
             return;
         }
 

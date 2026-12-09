@@ -10,7 +10,15 @@ class Task extends Model
     use HasFactory;
 
     protected $fillable = [
-        'workspace_id', 'title', 'description', 'status', 'priority', 'due_date', 'timeframe', 'slot'
+        'workspace_id',
+        'title',
+        'description', 
+        'status',
+        'priority',
+        'due_date',
+        'timeframe',
+        'slot',
+        'scheduled_date'
     ];
 
     public function workspace()

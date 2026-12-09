@@ -3,14 +3,20 @@
 namespace App\Livewire;
 
 use Livewire\Component;
-use App\Models\Goal;
-use App\Models\Task;
-use App\Models\Habit;
 use App\Models\HabitLog;
 use Carbon\Carbon;
 
 class Dashboard extends Component
 {
+    public $chartPeriod = 'weekly'; 
+    public $chartKey = 0;
+
+    public function setPeriod($period)
+    {
+        $this->chartPeriod = $period;
+        $this->chartKey++;
+    }
+
     public function render()
     {
         $user = auth()->user();
@@ -20,16 +26,20 @@ class Dashboard extends Component
             return view('livewire.dashboard', ['hasWorkspace' => false]);
         }
 
-        // ۱. آمار اهداف
+        // آمار اهداف
         $totalGoals = $workspace->goals()->count();
         $avgProgress = $totalGoals > 0 ? round($workspace->goals()->avg('progress')) : 0;
 
-        // ۲. آمار وظایف امروز
-        $todayTasks = $workspace->tasks()->where('timeframe', 'daily')->get();
+        // آمار وظایف امروز (بر اساس تاریخ ایجاد)
+        $todayTasks = $workspace->tasks()
+            ->where('timeframe', 'daily')
+            ->whereDate('created_at', now()->toDateString())
+            ->get();
+            
         $totalTasks = $todayTasks->count();
         $completedTasks = $todayTasks->where('status', 'completed')->count();
 
-        // ۳. آمار عادت‌ها
+        // آمار عادت‌ها
         $habits = $workspace->habits()->get();
         $totalHabits = $habits->count();
         $completedHabitsToday = 0;
@@ -46,49 +56,73 @@ class Dashboard extends Component
             }
 
             $streak = 0;
-            $date = now()->startOfDay();
-            $todayCompleted = HabitLog::where('habit_id', $habit->id)
+            $checkDate = now();
+            
+            $todayLog = HabitLog::where('habit_id', $habit->id)
                 ->where('user_id', $user->id)
-                ->whereDate('logged_date', $date->toDateString())
-                ->where('amount', '>=', $habit->target)
-                ->exists();
-            if (!$todayCompleted) {
-                $date->subDay();
-            }
+                ->where('logged_date', $checkDate->toDateString())
+                ->where('amount', '>', 0)->exists();
+                
+            if (!$todayLog) $checkDate->subDay();
 
             while (true) {
-                $completed = HabitLog::where('habit_id', $habit->id)
+                $hasLog = HabitLog::where('habit_id', $habit->id)
                     ->where('user_id', $user->id)
-                    ->whereDate('logged_date', $date->toDateString())
-                    ->where('amount', '>=', $habit->target)
-                    ->exists();
-                if (!$completed) {
+                    ->where('logged_date', $checkDate->toDateString())
+                    ->where('amount', '>', 0)->exists();
+                    
+                if ($hasLog) {
+                    $streak++;
+                    $checkDate->subDay();
+                } else {
                     break;
                 }
-                $streak++;
-                $date->subDay();
             }
             if ($streak > $maxStreak) $maxStreak = $streak;
         }
 
-        // ۴. محاسبه داده‌های نمودار برای ۷ روز اخیر
         $chartLabels = [];
         $chartData = [];
 
-        for ($i = 6; $i >= 0; $i--) {
-            $date = Carbon::now()->subDays($i);
-            $chartLabels[] = \Morilog\Jalali\Jalalian::fromCarbon($date)->format('%A'); // نام روز هفته
-
-            $dayTasks = $workspace->tasks()
-                ->whereDate('created_at', $date->toDateString())
-                ->get();
-            
-            $dayTotal = $dayTasks->count();
-            $dayCompleted = $dayTasks->where('status', 'completed')->count();
-
-            // اگر وظیفه‌ای نبود، ۰ ثبت کن
-            $chartData[] = $dayTotal > 0 ? round(($dayCompleted / $dayTotal) * 100) : 0;
+        if ($this->chartPeriod === 'daily') {
+            for ($i = 6; $i >= 0; $i--) {
+                $date = Carbon::now()->subDays($i);
+                $chartLabels[] = \Morilog\Jalali\Jalalian::fromCarbon($date)->format('%A');
+                $chartData[] = $this->getCompletionRate($workspace, $date);
+            }
+        } elseif ($this->chartPeriod === 'weekly') {
+            for ($i = 3; $i >= 0; $i--) {
+                $start = Carbon::now()->subWeeks($i)->startOfWeek();
+                $end = Carbon::now()->subWeeks($i)->endOfWeek();
+                $chartLabels[] = 'هفته ' . (4 - $i);
+                
+                $weekTasks = $workspace->tasks()
+                    ->whereBetween('updated_at', [$start, $end])
+                    ->get();
+                    
+                $total = $weekTasks->count();
+                $completed = $weekTasks->where('status', 'completed')->count();
+                $chartData[] = $total > 0 ? round(($completed / $total) * 100) : 0;
+            }
+        } else {
+            for ($i = 5; $i >= 0; $i--) {
+                $date = Carbon::now()->subMonths($i);
+                $chartLabels[] = \Morilog\Jalali\Jalalian::fromCarbon($date)->format('%B');
+                
+                $monthTasks = $workspace->tasks()
+                    ->whereMonth('updated_at', $date->month)
+                    ->get();
+                    
+                $total = $monthTasks->count();
+                $completed = $monthTasks->where('status', 'completed')->count();
+                $chartData[] = $total > 0 ? round(($completed / $total) * 100) : 0;
+            }
         }
+
+        $this->dispatch('update-chart', [
+            'labels' => $chartLabels,
+            'data' => $chartData
+        ]);
 
         return view('livewire.dashboard', [
             'hasWorkspace' => true,
@@ -102,6 +136,19 @@ class Dashboard extends Component
             'todayTasks' => $todayTasks->take(5),
             'chartLabels' => $chartLabels,
             'chartData' => $chartData,
+            'chartKey' => $this->chartKey,
         ]);
+    }
+
+    private function getCompletionRate($workspace, $date)
+    {
+        $dayTasks = $workspace->tasks()
+            ->whereDate('updated_at', $date->toDateString())
+            ->get();
+            
+        $total = $dayTasks->count();
+        $completed = $dayTasks->where('status', 'completed')->count();
+        
+        return $total > 0 ? round(($completed / $total) * 100) : 0;
     }
 }

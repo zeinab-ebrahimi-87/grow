@@ -43,7 +43,7 @@ Route::middleware('auth')->group(function () {
     })->name('checklists.index');
     Route::view('/reviews', 'reviews.index')->name('reviews.index');
     Route::view('/ai', 'ai.index')->name('ai.index');
-    Route::view('/suggestions', 'suggestions.index')->name('suggestions.index');
+    Route::get('/suggestions', [\App\Http\Controllers\SuggestionController::class, 'index'])->name('suggestions.index');
     Route::view('/achievements', 'achievements.index')->name('achievements.index');
     Route::view('/settings', 'settings.index')->name('settings.index');
 });

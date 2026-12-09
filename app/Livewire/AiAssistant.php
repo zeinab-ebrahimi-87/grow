@@ -2,10 +2,10 @@
 
 namespace App\Livewire;
 
-use App\Models\Conversation;
-use App\Services\OllamaService;
-use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Component;
+use App\Models\Conversation;
+use App\Services\LlamaService; 
+use Illuminate\Support\Str;
 
 class AiAssistant extends Component
 {
@@ -15,15 +15,10 @@ class AiAssistant extends Component
     public $newMessage = '';
     public $isLoading = false;
 
-    private function conversationsQuery()
-    {
-        return Conversation::where('user_id', auth()->id());
-    }
-
     public function mount()
     {
-        $this->conversations = $this->conversationsQuery()->latest()->get();
-
+        $this->conversations = Conversation::where('user_id', auth()->id())->latest()->get();
+        
         if ($this->conversations->isEmpty()) {
             $this->createNewConversation();
         } else {
@@ -33,69 +28,91 @@ class AiAssistant extends Component
 
     public function createNewConversation()
     {
-        $conv = auth()->user()->conversations()->create([
-            'title' => 'گفتگوی جدید ' . now()->format('H:i'),
+        $conv = Conversation::create([
+            'user_id' => auth()->id(),
+            'title' => 'گفتگوی جدید',
         ]);
-
-        $this->conversations = $this->conversationsQuery()
-            ->latest()
-            ->get();
-
+        
+        $this->conversations = Conversation::where('user_id', auth()->id())->latest()->get();
         $this->selectConversation($conv->id);
-}
+        
+        $this->dispatch('close-mobile-sidebar');
+    }
 
     public function selectConversation($id)
     {
-        $conv = $this->conversationsQuery()->findOrFail($id);
-        $this->activeConversationId = $conv->id;
+        $this->activeConversationId = $id;
+        $conv = Conversation::find($id);
         $this->messages = $conv->messages()->orderBy('created_at')->get();
+        
+        $this->dispatch('close-mobile-sidebar');
+        $this->dispatch('scroll-to-bottom');
     }
+    
+    public function deleteConversation($id)
+    {
+        $conv = Conversation::where('user_id', auth()->id())->findOrFail($id);
+        $conv->delete(); 
 
+        $this->conversations = Conversation::where('user_id', auth()->id())->latest()->get();
+
+        if ($this->activeConversationId == $id) {
+            if ($this->conversations->isEmpty()) {
+                $this->createNewConversation();
+            } else {
+                $this->selectConversation($this->conversations->first()->id);
+            }
+        }
+        
+        session()->flash('success', 'گفتگو حذف شد!');
+    }
+    
     public function sendMessage()
     {
-        $validated = $this->validate([
-            'newMessage' => 'required|string|max:5000',
-            'activeConversationId' => 'required|integer',
-        ]);
+        if (trim($this->newMessage) === '' || !$this->activeConversationId) return;
 
-        $rateLimitKey = 'grow-ai-assistant:' . auth()->id();
-        if (RateLimiter::tooManyAttempts($rateLimitKey, 10)) {
-            $this->addError('newMessage', 'تعداد درخواست‌ها بیش از حد مجاز است. کمی بعد دوباره تلاش کنید.');
-            return;
-        }
-        RateLimiter::hit($rateLimitKey, 60);
+        $conv = Conversation::find($this->activeConversationId);
 
-        $conv = $this->conversationsQuery()->findOrFail($validated['activeConversationId']);
         $conv->messages()->create([
             'role' => 'user',
-            'content' => $validated['newMessage'],
+            'content' => $this->newMessage,
         ]);
-
+        
+        $userText = $this->newMessage;
         $this->newMessage = '';
         $this->isLoading = true;
-        $this->selectConversation($conv->id);
+        
+        if ($conv->messages()->where('role', 'user')->count() == 1) {
+            $conv->update(['title' => Str::limit($userText, 30)]);
+            $this->conversations = Conversation::where('user_id', auth()->id())->latest()->get();
+        }
+        
+        $this->selectConversation($this->activeConversationId);
 
-        $apiMessages = [[
-            'role' => 'system',
-            'content' => 'شما دستیار هوشمند GROW هستید. به فارسی، کوتاه و مفید پاسخ دهید.',
-        ]];
+        $apiMessages = [
+            ['role' => 'system', 'content' => 'شما "دستیار GROW" هستید. شما باید فقط و فقط به زبان فارسی روان و بدون غلط املایی پاسخ دهید. پاسخ‌ها باید کوتاه، مفید و با لحنی صمیمی باشند. از کلمات انگلیسی استفاده نکنید مگر اینکه اصطلاح فنی باشد.']
+        ];
 
         $recentMessages = $conv->messages()->latest()->take(10)->get()->reverse();
-        foreach ($recentMessages as $message) {
+        foreach ($recentMessages as $msg) {
             $apiMessages[] = [
-                'role' => $message->role,
-                'content' => $message->content,
+                'role' => $msg->role,
+                'content' => $msg->content
             ];
         }
 
-        $responseText = app(OllamaService::class)->generateResponse($apiMessages);
+        $aiService = new LlamaService();
+        $responseText = $aiService->generateResponse($apiMessages);
+        
         $conv->messages()->create([
             'role' => 'assistant',
             'content' => $responseText,
         ]);
 
         $this->isLoading = false;
-        $this->selectConversation($conv->id);
+        $this->selectConversation($this->activeConversationId);
+        
+        $this->dispatch('scroll-to-bottom');
     }
 
     public function render()

@@ -5,30 +5,35 @@
             <p class="text-gray-500 mt-2">لطفا یک بار خارج و دوباره وارد شوید.</p>
         </div>
     @else
-        <!-- هدر -->
         <div class="mb-8 flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
             <div>
                 <h1 class="text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight">بازگشت دوباره، {{ $userName }}! 👋</h1>
                 <p class="text-gray-500 dark:text-gray-400 mt-2 text-sm">امروز یک قدم دیگر به نسخه بهتر خودت نزدیک‌تر شو.</p>
             </div>
             <div class="text-sm bg-white/60 dark:bg-white/5 backdrop-blur-md border border-white/50 dark:border-white/10 py-2 px-4 rounded-2xl text-gray-700 dark:text-gray-300 shadow-sm">
-                {{ \Morilog\Jalali\Jalalian::now()->format('%A, %d %B %Y') }}
+             {{ \App\Support\DateHelper::format(now(), 'l, d F Y') }}
             </div>
         </div>
 
-        <!-- Bento Grid -->
         <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
             
-            <!-- کارت نمودار (بزرگ) -->
             <div class="md:col-span-2 lg:col-span-2 bg-white/70 dark:bg-[#151b2b]/80 backdrop-blur-xl p-6 rounded-3xl border border-white/60 dark:border-white/5 shadow-sm flex flex-col relative overflow-hidden">
                 <div class="absolute top-0 right-0 w-64 h-64 bg-indigo-500/10 dark:bg-indigo-500/20 rounded-full blur-3xl -mr-20 -mt-20 pointer-events-none"></div>
-                <h3 class="font-bold text-gray-800 dark:text-gray-200 mb-4 z-10 relative">روند پیشرفت شما (۷ روز اخیر)</h3>
-                <div class="relative h-48 w-full z-10">
+                
+                <div class="flex items-center justify-between mb-6 z-10 relative">
+                    <h3 class="font-bold text-gray-800 dark:text-gray-200">روند پیشرفت شما</h3>
+                    <div class="flex gap-1 bg-gray-100/50 dark:bg-black/20 p-1 rounded-xl">
+                        <button wire:click="setPeriod('daily')" class="px-3 py-1 text-xs font-bold rounded-lg transition-colors {{ $chartPeriod === 'daily' ? 'bg-white dark:bg-gray-700 text-indigo-600 shadow-sm' : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300' }}">روزانه</button>
+                        <button wire:click="setPeriod('weekly')" class="px-3 py-1 text-xs font-bold rounded-lg transition-colors {{ $chartPeriod === 'weekly' ? 'bg-white dark:bg-gray-700 text-indigo-600 shadow-sm' : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300' }}">هفتگی</button>
+                        <button wire:click="setPeriod('monthly')" class="px-3 py-1 text-xs font-bold rounded-lg transition-colors {{ $chartPeriod === 'monthly' ? 'bg-white dark:bg-gray-700 text-indigo-600 shadow-sm' : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300' }}">ماهانه</button>
+                    </div>
+                </div>
+
+                <div class="relative h-48 w-full z-10" wire:key="chart-container-{{ $chartKey }}">
                     <canvas id="progressChart"></canvas>
                 </div>
             </div>
 
-            <!-- کارت آماری ۱ -->
             <div class="bg-white/70 dark:bg-[#151b2b]/80 backdrop-blur-xl p-6 rounded-3xl border border-white/60 dark:border-white/5 shadow-sm flex flex-col justify-between">
                 <div class="flex items-center gap-3 text-indigo-500 bg-indigo-50 dark:bg-indigo-500/10 w-fit p-2.5 rounded-2xl">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg>
@@ -41,7 +46,6 @@
                 </div>
             </div>
 
-            <!-- کارت آماری ۲ -->
             <div class="bg-white/70 dark:bg-[#151b2b]/80 backdrop-blur-xl p-6 rounded-3xl border border-white/60 dark:border-white/5 shadow-sm flex flex-col justify-between">
                 <div class="flex items-center gap-3 text-orange-500 bg-orange-50 dark:bg-orange-500/10 w-fit p-2.5 rounded-2xl">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.879 16.121A3 3 0 1012.015 11L11 14H9c0 .768.293 1.536.879 2.121z"></path></svg>
@@ -55,7 +59,6 @@
                 </div>
             </div>
 
-            <!-- کارت وظایف -->
             <div class="md:col-span-1 lg:col-span-1 bg-white/70 dark:bg-[#151b2b]/80 backdrop-blur-xl p-6 rounded-3xl border border-white/60 dark:border-white/5 shadow-sm flex flex-col">
                 <h3 class="font-bold text-gray-800 dark:text-gray-200 mb-4 flex justify-between items-center">
                     وظایف امروز
@@ -77,7 +80,6 @@
                 </div>
             </div>
 
-            <!-- کارت عادت‌ها -->
             <div class="md:col-span-2 lg:col-span-2 bg-white/70 dark:bg-[#151b2b]/80 backdrop-blur-xl p-6 rounded-3xl border border-white/60 dark:border-white/5 shadow-sm flex flex-col justify-between">
                 <div>
                     <h3 class="font-bold text-gray-800 dark:text-gray-200 mb-2">وضعیت عادت‌های امروز</h3>
@@ -92,7 +94,6 @@
                 </div>
             </div>
 
-            <!-- کارت پیشنهاد AI -->
             <div class="md:col-span-1 lg:col-span-1 bg-gradient-to-br from-indigo-600 to-purple-700 p-6 rounded-3xl shadow-lg relative overflow-hidden flex flex-col justify-center">
                 <div class="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10"></div>
                 <div class="relative z-10">
@@ -100,7 +101,7 @@
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
                         دستیار هوشمند
                     </h3>
-                    <p class="text-indigo-100 text-xs leading-relaxed mb-4">به زودی می‌توانید از تحلیل‌های هوشمند AI برای بهبود عملکرد خود استفاده کنید.</p>
+                    <p class="text-indigo-100 text-xs leading-relaxed mb-4">از تحلیل‌های هوشمند AI برای بهبود عملکرد خود استفاده کنید.</p>
                     <a href="/ai" class="inline-block bg-white text-indigo-700 px-4 py-2 rounded-xl font-bold text-sm shadow-sm hover:bg-gray-50 transition-colors">مشاهده</a>
                 </div>
             </div>
@@ -110,27 +111,30 @@
 </div>
 
 @push('scripts')
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            const ctx = document.getElementById('progressChart');
-            if(!ctx) return;
-            
-            // دریافت داده‌های داینامیک از PHP
-            const chartLabels = @json($chartLabels);
-            const chartData = @json($chartData);
+        let myChart = null;
 
-            const context = ctx.getContext('2d');
-            const gradient = context.createLinearGradient(0, 0, 0, 400);
-            gradient.addColorStop(0, 'rgba(99, 102, 241, 0.4)');
+        function renderLineChart(labels, data) {
+            const canvas = document.getElementById('progressChart');
+            if (!canvas) return;
+
+            if (myChart) {
+                myChart.destroy();
+            }
+
+            const ctx = canvas.getContext('2d');
+            const gradient = ctx.createLinearGradient(0, 0, 0, 400);
+            gradient.addColorStop(0, 'rgba(99, 102, 241, 0.5)');
             gradient.addColorStop(1, 'rgba(99, 102, 241, 0)');
 
-            new Chart(context, {
+            myChart = new Chart(ctx, {
                 type: 'line',
                 data: {
-                    labels: chartLabels,
+                    labels: labels,
                     datasets: [{
-                        label: 'درصد تکمیل وظایف',
-                        data: chartData,
+                        label: 'درصد پیشرفت',
+                        data: data,
                         borderColor: '#6366f1',
                         backgroundColor: gradient,
                         tension: 0.4,
@@ -149,6 +153,11 @@
                     plugins: { 
                         legend: { display: false },
                         tooltip: {
+                            backgroundColor: 'rgba(17, 24, 39, 0.9)',
+                            titleFont: { family: 'Vazirmatn' },
+                            bodyFont: { family: 'Vazirmatn' },
+                            padding: 12,
+                            cornerRadius: 12,
                             callbacks: {
                                 label: function(context) {
                                     return context.parsed.y + '% تکمیل شده';
@@ -157,17 +166,20 @@
                         }
                     },
                     scales: {
-                        y: { 
-                            display: false, 
-                            beginAtZero: true,
-                            max: 100
-                        },
-                        x: { 
-                            grid: { display: false }, 
-                            ticks: { font: { family: 'Vazirmatn', size: 11 }, color: '#9ca3af' } 
-                        }
+                        y: { display: false, beginAtZero: true, max: 100 },
+                        x: { grid: { display: false }, ticks: { font: { family: 'Vazirmatn', size: 11 }, color: '#9ca3af' } }
                     }
                 }
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            renderLineChart(@json($chartLabels), @json($chartData));
+        });
+
+        document.addEventListener('livewire:init', () => {
+            Livewire.on('update-chart', (event) => {
+                renderLineChart(event[0].labels, event[0].data);
             });
         });
     </script>

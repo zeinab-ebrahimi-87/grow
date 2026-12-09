@@ -57,6 +57,7 @@ class TaskBoard extends Component
             'slot' => $slot,
             'status' => 'planned',
             'priority' => 'medium',
+            'scheduled_date' => now()->toDateString(),
         ]);
 
         $this->newTitles[$slot] = '';
@@ -65,8 +66,16 @@ class TaskBoard extends Component
 
     public function toggleTask($taskId)
     {
-        $task = $this->tasks()->findOrFail($taskId);
-        $task->update(['status' => $task->status === 'completed' ? 'planned' : 'completed']);
+        $workspace = auth()->user()->workspaces()->first();
+        $task = $workspace->tasks()->findOrFail($taskId);
+        
+        $newStatus = $task->status === 'completed' ? 'planned' : 'completed';
+        
+        // 👇 این خط باعث میشه تاریخ تغییر وضعیت، امروز ثبت بشه
+        $task->update([
+            'status' => $newStatus,
+            'updated_at' => now() 
+        ]);
     }
 
     public function deleteTask($taskId)

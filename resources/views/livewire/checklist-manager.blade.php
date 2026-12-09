@@ -30,8 +30,13 @@
         <div class="divide-y divide-gray-100/50 dark:divide-white/5">
             @forelse($items as $item)
                 <div class="flex items-center gap-4 p-4 hover:bg-white/50 dark:hover:bg-white/5 transition-colors group" wire:key="item-{{ $item->id }}" x-data x-intersect="$el.classList.add('animate-fade-in-up')">
-                    <input type="checkbox" wire:click="toggleItem({{ $item->id }})" {{ $item->is_completed ? 'checked' : '' }} class="w-5 h-5 text-indigo-600 rounded-lg border-gray-300 focus:ring-indigo-500 bg-white/50 dark:bg-black/20 cursor-pointer">
-                    
+                    <input
+                        type="checkbox"
+                        wire:change="toggleItem({{ $item->id }})"
+                        {{ $item->is_completed ? 'checked' : '' }}
+                        class="w-5 h-5 text-indigo-600 rounded-lg border-gray-300 focus:ring-indigo-500 bg-white/50 dark:bg-black/20 cursor-pointer"
+                    >
+                
                     <span class="text-sm flex-1 transition-colors {{ $item->is_completed ? 'text-gray-400 line-through dark:text-gray-500' : 'text-gray-700 dark:text-gray-300 font-medium' }}">
                         {{ $item->content }}
                     </span>

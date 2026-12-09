@@ -9,6 +9,11 @@
     <title>GROW - رشد حرفه‌ای</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
+    <style>
+        .fi-body { direction: rtl; text-align: right; }
+        .fi-sidebar, .fi-topbar { direction: rtl; }
+        .fi-sidebar-nav { text-align: right; }
+    </style>
 </head>
 <body class="font-sans antialiased bg-[#f3f4f6] text-gray-900 dark:bg-[#0b0f19] dark:text-gray-100 transition-colors duration-500 min-h-screen overflow-hidden flex">
 
@@ -49,7 +54,7 @@
             </a>
             <a href="/ai" class="flex items-center gap-3 px-4 py-3 rounded-2xl transition-all duration-300 {{ request()->is('ai*') ? 'bg-white dark:bg-white/10 text-indigo-600 dark:text-indigo-400 shadow-sm' : 'text-gray-600 dark:text-gray-400 hover:bg-white/50 dark:hover:bg-white/5' }}">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
-                <span class="text-sm font-medium">تحلیل AI</span>
+                <span class="text-sm font-medium"> دستیار هوشمند</span>
             </a>
             <a href="/suggestions" class="flex items-center gap-3 px-4 py-3 rounded-2xl transition-all duration-300 {{ request()->is('suggestions*') ? 'bg-white dark:bg-white/10 text-indigo-600 dark:text-indigo-400 shadow-sm' : 'text-gray-600 dark:text-gray-400 hover:bg-white/50 dark:hover:bg-white/5' }}">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path></svg>
@@ -123,7 +128,7 @@
             <div class="h-16 flex items-center justify-between px-6 border-b border-gray-100 dark:border-gray-800">
                 <div class="flex items-center gap-2">
                     <img src="{{ asset('images/logo.png') }}" alt="Logo" class="w-6 h-6 object-contain" onerror="this.src='https://ui-avatars.com/api/?name=G&background=6366f1&color=fff&rounded=true'">
-                    <span class="text-lg font-bold text-indigo-600 dark:text-indigo-400">GROW</span>
+                    <span class="text-lg font-bold text-indigo-600 dark:text-indigo-400" style="font-family: sans-serif;">GROW</span>
                 </div>
                 <button @click="mobileMenuOpen = false" class="text-gray-500 hover:text-gray-800">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
@@ -137,7 +142,7 @@
                 <a href="/habits" class="flex items-center gap-3 px-4 py-3 rounded-xl text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-white/5"><span class="text-sm font-medium">عادت‌ها</span></a>
                 <a href="{{ route('checklists.index') }}" class="flex items-center gap-3 px-4 py-3 rounded-xl text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-white/5"><span class="text-sm font-medium">چک‌لیست‌ها</span></a>
                 <a href="/reviews" class="flex items-center gap-3 px-4 py-3 rounded-xl text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-white/5"><span class="text-sm font-medium">مرور و بازبینی</span></a>
-                <a href="/ai" class="flex items-center gap-3 px-4 py-3 rounded-xl text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-white/5"><span class="text-sm font-medium">تحلیل هوش مصنوعی</span></a>
+                <a href="/ai" class="flex items-center gap-3 px-4 py-3 rounded-xl text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-white/5"><span class="text-sm font-medium"> دستیار هوشمند </span></a>
                 <a href="/suggestions" class="flex items-center gap-3 px-4 py-3 rounded-xl text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-white/5"><span class="text-sm font-medium">برنامه پیشنهادی</span></a>
                 <a href="/achievements" class="flex items-center gap-3 px-4 py-3 rounded-xl text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-white/5"><span class="text-sm font-medium">دستاوردها</span></a>
                 <a href="{{ route('settings.index') }}" class="flex items-center gap-3 px-4 py-3 rounded-xl text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-white/5"><span class="text-sm font-medium">تنظیمات</span></a>
