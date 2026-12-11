@@ -4,7 +4,7 @@ namespace App\Livewire;
 
 use Livewire\Component;
 use App\Models\Conversation;
-use App\Services\LlamaService; 
+use App\Services\LlamaService;
 use Illuminate\Support\Str;
 
 class AiAssistant extends Component
@@ -35,7 +35,6 @@ class AiAssistant extends Component
         
         $this->conversations = Conversation::where('user_id', auth()->id())->latest()->get();
         $this->selectConversation($conv->id);
-        
         $this->dispatch('close-mobile-sidebar');
     }
 
@@ -44,7 +43,6 @@ class AiAssistant extends Component
         $this->activeConversationId = $id;
         $conv = Conversation::find($id);
         $this->messages = $conv->messages()->orderBy('created_at')->get();
-        
         $this->dispatch('close-mobile-sidebar');
         $this->dispatch('scroll-to-bottom');
     }
@@ -63,7 +61,6 @@ class AiAssistant extends Component
                 $this->selectConversation($this->conversations->first()->id);
             }
         }
-        
         session()->flash('success', 'گفتگو حذف شد!');
     }
     
@@ -89,21 +86,56 @@ class AiAssistant extends Component
         
         $this->selectConversation($this->activeConversationId);
 
+        $user = auth()->user();
+        $workspace = $user->workspaces()->first();
+        $firstName = explode(' ', $user->name)[0];
+        
+        $context = "نام کاربر: {$user->name}\n";
+
+        if ($workspace) {
+            $goals = $workspace->goals()->latest()->take(5)->get();
+            if ($goals->isNotEmpty()) {
+                $context .= "اهداف: ";
+                foreach ($goals as $goal) {
+                    $context .= "[{$goal->title} ({$goal->progress}% پیشرفت)], ";
+                }
+                $context .= "\n";
+            }
+
+            $habits = $workspace->habits()->take(5)->get();
+            if ($habits->isNotEmpty()) {
+                $context .= "عادت‌ها: ";
+                foreach ($habits as $habit) {
+                    $context .= "[{$habit->name}], ";
+                }
+                $context .= "\n";
+            }
+            
+            $lastReview = $workspace->reviews()->where('user_id', $user->id)->latest()->first();
+            if ($lastReview) {
+                $context .= "آخرین مرور: " . implode(' | ', $lastReview->answers ?? []) . "\n";
+            }
+        }
+
+        $promptForAI = "اطلاعات دیتابیس من این است:\n{$context}\n\nسوال من: {$userText}\n\n(لطفاً با اسم کوچک من یعنی {$firstName} جواب بده و از اطلاعات بالا استفاده کن. اگر اطلاعاتی نداری نگو نداری، همین اطلاعات رو تحلیل کن.)";
+
         $apiMessages = [
-            ['role' => 'system', 'content' => 'شما "دستیار GROW" هستید. شما باید فقط و فقط به زبان فارسی روان و بدون غلط املایی پاسخ دهید. پاسخ‌ها باید کوتاه، مفید و با لحنی صمیمی باشند. از کلمات انگلیسی استفاده نکنید مگر اینکه اصطلاح فنی باشد.']
+            ['role' => 'system', 'content' => 'شما دستیار هوشمند GROW هستید. به فارسی روان، صمیمی و کوتاه پاسخ دهید.']
         ];
 
         $recentMessages = $conv->messages()->latest()->take(10)->get()->reverse();
         foreach ($recentMessages as $msg) {
-            $apiMessages[] = [
-                'role' => $msg->role,
-                'content' => $msg->content
-            ];
+            if ($msg->id == $conv->messages()->latest()->first()->id && $msg->role === 'user') {
+                // پیام آخر کاربر رو با اطلاعات جایگزین کن
+                $apiMessages[] = ['role' => 'user', 'content' => $promptForAI];
+            } else {
+                $apiMessages[] = ['role' => $msg->role, 'content' => $msg->content];
+            }
         }
 
         $aiService = new LlamaService();
         $responseText = $aiService->generateResponse($apiMessages);
-        
+
         $conv->messages()->create([
             'role' => 'assistant',
             'content' => $responseText,
@@ -111,7 +143,6 @@ class AiAssistant extends Component
 
         $this->isLoading = false;
         $this->selectConversation($this->activeConversationId);
-        
         $this->dispatch('scroll-to-bottom');
     }
 
